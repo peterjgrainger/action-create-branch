@@ -1,0 +1,38 @@
+name: Update major version tag
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  update-major-tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Move major version tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_SHA: ${{ github.event.release.target_commitish }}
+        run: |
+          set -euo pipefail
+
+          # Only act on tags like vN.y.z (semver, not pre-release)
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Skipping: $RELEASE_TAG is not a vN.y.z release"
+            exit 0
+          fi
+
+          MAJOR="${RELEASE_TAG%%.*}"   # v4.1.0 -> v4
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          echo "Moving $MAJOR to $RELEASE_TAG ($RELEASE_SHA)"
+          git tag -fa "$MAJOR" "$RELEASE_SHA" -m "Update $MAJOR to $RELEASE_TAG"
+          git push origin "refs/tags/$MAJOR" --force

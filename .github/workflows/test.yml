@@ -1,6 +1,9 @@
 name: 'Test Action works'
 on: [push]
 
+permissions:
+  contents: write
+
 jobs:
   create-branch:
     runs-on: ubuntu-latest

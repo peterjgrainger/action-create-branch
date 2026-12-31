@@ -10133,24 +10133,26 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.createBranch = void 0;
 function createBranch(getOctokit, context, branch, sha) {
-    var _a;
+    var _a, _b;
     return __awaiter(this, void 0, void 0, function* () {
         const toolkit = getOctokit(githubToken());
         // Sometimes branch might come in with refs/heads already
         branch = branch.replace('refs/heads/', '');
         const ref = `refs/heads/${branch}`;
-        // throws HttpError if branch already exists.
+        // Call the GitHub create-ref API directly. A pre-check via getBranch is
+        // unreliable because GitHub transparently redirects reads for a renamed
+        // branch to its new name (see #397), which made the action silently skip
+        // creation. The API itself is the source of truth: a 201 means created,
+        // a 422 "Reference already exists" means the branch is already there.
         try {
-            yield toolkit.rest.repos.getBranch(Object.assign(Object.assign({}, context.repo), { branch }));
+            const resp = yield toolkit.rest.git.createRef(Object.assign({ ref, sha: sha || context.sha }, context.repo));
+            return ((_a = resp === null || resp === void 0 ? void 0 : resp.data) === null || _a === void 0 ? void 0 : _a.ref) === ref;
         }
         catch (error) {
-            if (error.name === 'HttpError' && error.status === 404) {
-                const resp = yield toolkit.rest.git.createRef(Object.assign({ ref, sha: sha || context.sha }, context.repo));
-                return ((_a = resp === null || resp === void 0 ? void 0 : resp.data) === null || _a === void 0 ? void 0 : _a.ref) === ref;
+            if (error.status === 422 && /already exists/i.test((_b = error.message) !== null && _b !== void 0 ? _b : '')) {
+                return false;
             }
-            else {
-                throw Error(error);
-            }
+            throw error;
         }
     });
 }

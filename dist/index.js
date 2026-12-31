@@ -10132,20 +10132,28 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.createBranch = void 0;
-function createBranch(getOctokit, context, branch, sha) {
+function createBranch(getOctokit, context, branch, sha, repository) {
     var _a, _b;
     return __awaiter(this, void 0, void 0, function* () {
         const toolkit = getOctokit(githubToken());
         // Sometimes branch might come in with refs/heads already
         branch = branch.replace('refs/heads/', '');
         const ref = `refs/heads/${branch}`;
+        let repo = context.repo;
+        if (repository) {
+            const [owner, name, ...rest] = repository.split('/');
+            if (!owner || !name || rest.length) {
+                throw new Error(`Invalid repository '${repository}', expected the format owner/repo`);
+            }
+            repo = { owner, repo: name };
+        }
         // Call the GitHub create-ref API directly. A pre-check via getBranch is
         // unreliable because GitHub transparently redirects reads for a renamed
         // branch to its new name (see #397), which made the action silently skip
         // creation. The API itself is the source of truth: a 201 means created,
         // a 422 "Reference already exists" means the branch is already there.
         try {
-            const resp = yield toolkit.rest.git.createRef(Object.assign({ ref, sha: sha || context.sha }, context.repo));
+            const resp = yield toolkit.rest.git.createRef(Object.assign({ ref, sha: sha || context.sha }, repo));
             return ((_a = resp === null || resp === void 0 ? void 0 : resp.data) === null || _a === void 0 ? void 0 : _a.ref) === ref;
         }
         catch (error) {
@@ -10209,8 +10217,9 @@ function run() {
         try {
             const branch = core.getInput('branch');
             const sha = core.getInput('sha');
+            const repository = core.getInput('repository');
             core.debug(`Creating branch ${branch}`);
-            const isCreated = yield (0, create_branch_1.createBranch)(github_1.getOctokit, github_1.context, branch, sha);
+            const isCreated = yield (0, create_branch_1.createBranch)(github_1.getOctokit, github_1.context, branch, sha, repository || undefined);
             core.setOutput('created', Boolean(isCreated));
         }
         catch (error) {

@@ -8,6 +8,10 @@ This action creates a new branch with the same commit reference as the branch it
 
 **Optional** The name of the branch to create. Default `"release-candidate"`. If your branch conains forward slashes (`/`) use the full branch reference. Instead of `/long/branch/name` use `refs/heads/long/branch/name`. It's an issue with the GitHub API https://gist.github.com/jasonrudolph/10727108
 
+### `repository`
+
+**Optional** The repository to create the branch in, in `owner/repo` format. Defaults to the current repository (`github.repository`). `GITHUB_TOKEN` must have write access to it. Note that `sha` still defaults to the current workflow's `github.sha`, so pass `sha` explicitly when targeting another repository.
+
 ### `sha`
 
 **Optional** The SHA1 value for the branch reference. Defaults to `github.sha` — the commit that triggered the workflow.

@@ -42,6 +42,20 @@ describe('Create a branch based on the input', () => {
     expect(created).toBe(true);
   });
 
+  it('Creates the branch in the given repository', async () => {
+    octokitMock.rest.git.createRef.mockResolvedValue({ data: { ref: `refs/heads/${branch}` } });
+    const created = await createBranch(githubMock, contextMock, branch, sha, 'other-owner/other-repo');
+    expect(octokitMock.rest.git.createRef).toHaveBeenCalledWith(expect.objectContaining({
+      owner: 'other-owner',
+      repo: 'other-repo',
+    }));
+    expect(created).toBe(true);
+  });
+
+  it('Rejects a malformed repository', async () => {
+    await expect(createBranch(githubMock, contextMock, branch, sha, 'bad')).rejects.toThrow(/Invalid repository/);
+  });
+
   it('Replaces refs/heads in branch name', async () => {
     octokitMock.rest.git.createRef.mockResolvedValue({ data: { ref: `refs/heads/${branch}` } });
     const created = await createBranch(githubMock, contextMock, `refs/heads/${branch}`);

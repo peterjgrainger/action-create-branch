@@ -18,7 +18,6 @@ jobs:
       - name: Move major version tag
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-          RELEASE_SHA: ${{ github.event.release.target_commitish }}
         run: |
           set -euo pipefail
 
@@ -32,6 +31,12 @@ jobs:
 
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Resolve the release tag's commit directly. The release webhook's
+          # target_commitish is a branch NAME (e.g. "master") which is not a
+          # local ref inside the checkout, so dereferencing the tag is the
+          # reliable way to get a concrete SHA.
+          RELEASE_SHA=$(git rev-parse "$RELEASE_TAG^{commit}")
 
           echo "Moving $MAJOR to $RELEASE_TAG ($RELEASE_SHA)"
           git tag -fa "$MAJOR" "$RELEASE_SHA" -m "Update $MAJOR to $RELEASE_TAG"

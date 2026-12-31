@@ -1,10 +1,19 @@
 import { Context } from '@actions/github/lib/context';
 
-export async function createBranch(getOctokit: any, context: Context, branch: string, sha?: string) {
+export async function createBranch(getOctokit: any, context: Context, branch: string, sha?: string, repository?: string) {
   const toolkit = getOctokit(githubToken());
   // Sometimes branch might come in with refs/heads already
   branch = branch.replace('refs/heads/', '');
   const ref = `refs/heads/${branch}`;
+
+  let repo = context.repo;
+  if (repository) {
+    const [owner, name, ...rest] = repository.split('/');
+    if (!owner || !name || rest.length) {
+      throw new Error(`Invalid repository '${repository}', expected the format owner/repo`);
+    }
+    repo = { owner, repo: name };
+  }
 
   // Call the GitHub create-ref API directly. A pre-check via getBranch is
   // unreliable because GitHub transparently redirects reads for a renamed
@@ -15,7 +24,7 @@ export async function createBranch(getOctokit: any, context: Context, branch: st
     const resp = await toolkit.rest.git.createRef({
       ref,
       sha: sha || context.sha,
-      ...context.repo,
+      ...repo,
     });
     return resp?.data?.ref === ref;
   } catch (error: any) {

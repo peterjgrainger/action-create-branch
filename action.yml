@@ -10,6 +10,8 @@ inputs:
     default: 'release-candidate'
   sha:
     description: 'The SHA1 value for the branch reference'
+  repository:
+    description: 'The target repository in owner/repo format. Defaults to the repository running the workflow.'
 outputs:
   created:
     description: 'Boolean value representing whether or not a new branch was created.'

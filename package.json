@@ -30,6 +30,6 @@
     "jest": "30.5.2",
     "jest-circus": "30.5.2",
     "ts-jest": "29.4.16",
-    "typescript": "5.9.3"
+    "typescript": "7.1.2"
   }
 }
